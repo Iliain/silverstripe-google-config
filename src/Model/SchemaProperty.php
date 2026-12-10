@@ -3,7 +3,6 @@
 namespace Iliain\GoogleConfig\Models;
 
 use SilverStripe\ORM\DataObject;
-use SilverStripe\Forms\FieldList;
 use SilverStripe\Security\Permission;
 
 class SchemaProperty extends DataObject 
@@ -42,13 +41,6 @@ class SchemaProperty extends DataObject
     /**
      * @var array
      */
-    private static $has_many = [
-        'SchemaProperties'  => SchemaProperty::class
-    ];
-
-    /**
-     * @var array
-     */
     private static $summary_fields = [
         'Title'             => 'Title',
     ];
@@ -59,18 +51,6 @@ class SchemaProperty extends DataObject
     private static $searchable_fields = [
         'Title'
     ];
-
-    /**
-     * @return FieldList
-     */
-    public function getCMSFields(): FieldList
-    {
-        $fields = parent::getCMSFields();
-
-        $this->extend('updateCMSFields', $fields);
-
-        return $fields;
-    }
 
     public function canView($member = null): bool
     {

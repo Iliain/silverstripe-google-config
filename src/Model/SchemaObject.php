@@ -152,8 +152,6 @@ class SchemaObject extends DataObject
             $fields->addFieldToTab('Root.Main', LiteralField::create('SchemaNotice', '<p class="message warning">You need to save before you can add properties or objects.</p>'));
         }
 
-        $this->extend('updateCMSFields', $fields);
-
         return $fields;
     }
 

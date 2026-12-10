@@ -3,7 +3,7 @@
 namespace Iliain\GoogleConfig\Models;
 
 use Exception;
-use SilverStripe\ORM\ArrayList;
+use SilverStripe\Model\List\ArrayList;
 use SilverStripe\ORM\DataObject;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\TextField;
@@ -49,7 +49,7 @@ class GooglePlace extends DataObject
         'PlaceID'
     ];
 
-    public function onBeforeWrite(): void
+    protected function onBeforeWrite(): void
     {
         parent::onBeforeWrite();
 
@@ -103,8 +103,6 @@ class GooglePlace extends DataObject
         $fields->addFieldsToTab('Root.Config', [
             TextareaField::create('PlaceData', 'Data')->setRows(20)
         ]);
-
-        $this->extend('updateCMSFields', $fields);
 
         return $fields;
     }
@@ -272,8 +270,12 @@ class GooglePlace extends DataObject
      */
     public function convertRatingNumberToArray($rating): ArrayList
     {
-        $ratingArr = explode('.', $rating);
+        $ratingArr = explode('.', (string) $rating);
             
+        if (!$ratingArr[0]) {
+            $ratingArr[0] = '0';
+        }
+
         if (count($ratingArr) > 1) {
             $decimal = $ratingArr[1];
         } else {

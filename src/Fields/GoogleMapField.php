@@ -2,6 +2,7 @@
 
 namespace Iliain\GoogleConfig\Fields;
 
+use RuntimeException;
 use SilverStripe\Core\Environment;
 use SilverStripe\View\Requirements;
 use SilverStripe\Forms\DatalessField;
@@ -108,7 +109,8 @@ class GoogleMapField extends DatalessField
         $properties['MapType'] = $this->getMapType();
 
         // Get the place ID from object loading this field
-        $properties['PlaceID'] = $this->getForm()->getRecord()->PlaceID;
+        $record = $this->getForm()?->getRecord();
+        $properties['PlaceID'] = $record ? $record->PlaceID : null;
 
         return parent::Field($properties);
     }
@@ -120,7 +122,8 @@ class GoogleMapField extends DatalessField
     public function getMapURL(): string
     {
         if (!Environment::getEnv('GOOGLE_MAPS_API_KEY')) {
-            user_error('Google Maps API key is not set', E_USER_ERROR);
+            // PHP 8.4 deprecated passing E_USER_ERROR to trigger_error()/user_error().
+            throw new RuntimeException('Google Maps API key is not set');
         }
 
         $url = 'https://maps.googleapis.com/maps/api/js?key=' . Environment::getEnv('GOOGLE_MAPS_API_KEY');

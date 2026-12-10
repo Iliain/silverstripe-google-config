@@ -11,9 +11,10 @@
     ],
     "homepage": "http://github.com/Iliain/silverstripe-google-config",
     "require": {
-        "php": "^7 || ^8",
-        "silverstripe/framework": "^4 || ^5",
-        "unclecheese/display-logic": "^2 || ^3"
+        "php": "^8.3",
+        "silverstripe/framework": "^6",
+        "silverstripe/admin": "^3",
+        "symbiote/silverstripe-gridfieldextensions": "^5"
     },
     "autoload": {
         "psr-4": {
@@ -23,8 +24,9 @@
     "extra": {
         "expose": [
             "client/css",
-            "client/javscript"
+            "client/javascript"
         ]
     },
-    "minimum-stability": "dev"
+    "minimum-stability": "dev",
+    "prefer-stable": true
 }

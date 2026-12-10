@@ -2,36 +2,34 @@
 
 namespace Iliain\GoogleConfig\Models;
 
-use SilverStripe\ORM\DB;
-use SilverStripe\Forms\TabSet;
-use SilverStripe\ORM\DataList;
-use SilverStripe\ORM\DataObject;
-use SilverStripe\Forms\FieldList;
-use SilverStripe\Forms\TextField;
-use SilverStripe\Core\Environment;
-use SilverStripe\Forms\FormAction;
-use SilverStripe\Forms\HeaderField;
-use SilverStripe\Forms\HiddenField;
-use SilverStripe\Forms\LiteralField;
-use SilverStripe\Forms\TextareaField;
-use SilverStripe\Security\Permission;
-use Iliain\GoogleConfig\Models\GooglePlace;
-use SilverStripe\Forms\GridField\GridField;
-use Iliain\GoogleConfig\Models\SchemaObject;
-use SilverStripe\Security\PermissionProvider;
-use SilverStripe\View\TemplateGlobalProvider;
-use Iliain\GoogleConfig\Models\SchemaProperty;
 use Iliain\GoogleConfig\Admin\GoogleLeftAndMain;
-use SilverStripe\Forms\GridField\GridFieldConfig;
+use Iliain\GoogleConfig\Models\GooglePlace;
+use Iliain\GoogleConfig\Models\SchemaObject;
+use Iliain\GoogleConfig\Models\SchemaProperty;
+use SilverStripe\Core\Environment;
+use SilverStripe\Forms\FieldList;
+use SilverStripe\Forms\GridField\GridField;
 use SilverStripe\Forms\GridField\GridFieldButtonRow;
-use SilverStripe\Forms\GridField\GridFieldDetailForm;
-use Symbiote\GridFieldExtensions\GridFieldTitleHeader;
-use SilverStripe\Forms\GridField\GridFieldDeleteAction;
-use SilverStripe\Forms\GridField\GridFieldToolbarHeader;
-use Symbiote\GridFieldExtensions\GridFieldEditableColumns;
-use Symbiote\GridFieldExtensions\GridFieldAddNewInlineButton;
+use SilverStripe\Forms\GridField\GridFieldConfig;
 use SilverStripe\Forms\GridField\GridFieldConfig_RecordEditor;
 use SilverStripe\Forms\GridField\GridFieldConfig_RelationEditor;
+use SilverStripe\Forms\GridField\GridFieldDeleteAction;
+use SilverStripe\Forms\GridField\GridFieldDetailForm;
+use SilverStripe\Forms\GridField\GridFieldToolbarHeader;
+use SilverStripe\Forms\HeaderField;
+use SilverStripe\Forms\LiteralField;
+use SilverStripe\Forms\TabSet;
+use SilverStripe\Forms\TextareaField;
+use SilverStripe\Forms\TextField;
+use SilverStripe\ORM\DataList;
+use SilverStripe\ORM\DataObject;
+use SilverStripe\ORM\DB;
+use SilverStripe\Security\Permission;
+use SilverStripe\Security\PermissionProvider;
+use SilverStripe\View\TemplateGlobalProvider;
+use Symbiote\GridFieldExtensions\GridFieldAddNewInlineButton;
+use Symbiote\GridFieldExtensions\GridFieldEditableColumns;
+use Symbiote\GridFieldExtensions\GridFieldTitleHeader;
 
 class GoogleConfig extends DataObject implements TemplateGlobalProvider, PermissionProvider
 {
@@ -53,22 +51,17 @@ class GoogleConfig extends DataObject implements TemplateGlobalProvider, Permiss
         'CMS_ACCESS_LeftAndMain'
     ];
 
-    public function onBeforeWrite(): void
-    {
-        parent::onBeforeWrite();
-    }
-
     public function getCMSFields(): FieldList
     {
-        // Configure default tabs
+        // Configure default tabs. SingleRecordAdmin adds the hidden ID field itself.
         $fields = new FieldList(
-            new TabSet("Root",
+            new TabSet(
+                'Root',
                 'Root',
                 $tabGTM = new TabSet('GTM'),
                 $tabSchema = new TabSet('Schema'),
                 $tabPlaces = new TabSet('Places'),
-            ),
-            new HiddenField('ID')
+            )
         );
 
         $enabledPanels = $this->config()->get('enabled_panels');
@@ -79,7 +72,7 @@ class GoogleConfig extends DataObject implements TemplateGlobalProvider, Permiss
         $tabSchema->setTitle(_t(self::class . '.TABSCHEMA', "Schema"));
 
         // GTM
-        if (in_array('GTM', $enabledPanels) && $enabledPanels['GTM']) {
+        if (!empty($enabledPanels['GTM'])) {
             $fields->addFieldsToTab('Root.GTM.Main', [
                 HeaderField::create('GTMHeader', 'Configure Google Tag Manager'),
                 TextareaField::create('HeadScripts', 'Scripts inside <head>')->setRows(10),
@@ -91,20 +84,20 @@ class GoogleConfig extends DataObject implements TemplateGlobalProvider, Permiss
         }
 
         // Schema
-        if (in_array('Schema', $enabledPanels) && $enabledPanels['Schema']) {
+        if (!empty($enabledPanels['Schema'])) {
             // Individual properties on the global schema
             $schemaCols = new GridFieldEditableColumns();
             $schemaCols->setDisplayFields([
                 'Title' => [
                     'title'    => 'Name',
-                    'callback' => function($record, $column, $grid) {
+                    'callback' => function ($record, $column, $grid) {
                         return TextField::create($column)
                             ->setAttribute('placeholder', 'Name');
                     }
                 ],
                 'Value' => [
                     'title'    => 'Value',
-                    'callback' => function($record, $column, $grid) {
+                    'callback' => function ($record, $column, $grid) {
                         return TextField::create($column)
                             ->setAttribute('placeholder', 'A description');
                     }
@@ -124,14 +117,12 @@ class GoogleConfig extends DataObject implements TemplateGlobalProvider, Permiss
 
             $propertyAdd->setTitle('Add Property');
 
-            $fields->addFieldsToTab('Root.Schema.Properties', [
-                GridField::create(
-                    'SchemaProperties',
-                    'Schema Properties',
-                    $this->SchemaProperties(),
-                    $schemaConf
-                )
-            ]);
+            $fields->addFieldToTab('Root.Schema.Properties', GridField::create(
+                'SchemaProperties',
+                'Schema Properties',
+                $this->SchemaProperties(),
+                $schemaConf
+            ));
 
             // Objects with their own properties
             $schemaGridConf = GridFieldConfig_RelationEditor::create();
@@ -143,13 +134,16 @@ class GoogleConfig extends DataObject implements TemplateGlobalProvider, Permiss
             ));
 
             // Output
-            $fields->addFieldToTab('Root.Schema.Output', TextareaField::create('SchemaCode', 'Generated Schema')->setRows(30)->setReadonly(true));
+            $fields->addFieldToTab(
+                'Root.Schema.Output',
+                TextareaField::create('SchemaCode', 'Generated Schema')->setRows(30)->setReadonly(true)
+            );
         } else {
             $fields->removeByName('Schema');
         }
 
         // Places
-        if (in_array('Places', $enabledPanels) && $enabledPanels['Places']) {
+        if (!empty($enabledPanels['Places'])) {
             if (Environment::getEnv('GOOGLE_MAPS_API_KEY')) {
                 $reviewGridConf = GridFieldConfig_RecordEditor::create();
                 $grid = GridField::create(
@@ -160,7 +154,10 @@ class GoogleConfig extends DataObject implements TemplateGlobalProvider, Permiss
                 );
                 $fields->addFieldToTab('Root.Places.Main', $grid);
             } else {
-                $fields->addFieldToTab('Root.Places.Main', LiteralField::create('PlacesNotice', '<p class="message warning">Google Maps API key is not set</p>'));
+                $fields->addFieldToTab('Root.Places.Main', LiteralField::create(
+                    'PlacesNotice',
+                    '<p class="message warning">Google Maps API key is not set</p>'
+                ));
             }
         } else {
             $fields->removeByName('Places');
@@ -171,35 +168,7 @@ class GoogleConfig extends DataObject implements TemplateGlobalProvider, Permiss
         return $fields;
     }
 
-    /**
-     * Get the actions that are sent to the CMS.
-     *
-     * In your extensions: updateEditFormActions($actions)
-     *
-     * @return FieldList
-     */
-    public function getCMSActions(): FieldList
-    {
-        if (Permission::check('ADMIN') || Permission::check('CMS_ACCESS_GoogleConfig')) {
-            $actions = new FieldList(
-                FormAction::create(
-                    'save_googleconfig',
-                    _t('SilverStripe\\CMS\\Controllers\\CMSMain.SAVE', 'Save')
-                )->addExtraClass('btn-primary font-icon-save')
-            );
-        } else {
-            $actions = new FieldList();
-        }
-
-        $this->extend('updateCMSActions', $actions);
-
-        return $actions;
-    }
-
-    /**
-     * @return string
-     */
-    public function CMSEditLink(): string
+    public function getCMSEditLink(): ?string
     {
         return GoogleLeftAndMain::singleton()->Link();
     }
@@ -275,7 +244,7 @@ class GoogleConfig extends DataObject implements TemplateGlobalProvider, Permiss
         $schemaData = [
             '@context' => 'http://schema.org',
         ];
-    
+
         foreach ($this->SchemaProperties() as $property) {
             if ($property->Title) {
                 $schemaData[$property->Title] = $property->Value;
@@ -283,23 +252,32 @@ class GoogleConfig extends DataObject implements TemplateGlobalProvider, Permiss
                 $schemaData[] = $property->Value;
             }
         }
-    
+
         foreach ($this->SchemaObjects() as $object) {
             $schemaData['@graph'][] = json_decode($object->getSchemaCode(), true);
         }
-    
+
         $formattedSchemaData = json_encode($schemaData, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-    
+
         $schemaStr = '<script type="application/ld+json">' . PHP_EOL;
         $schemaStr .= $formattedSchemaData . PHP_EOL;
         $schemaStr .= '</script>';
-    
+
         return $schemaStr;
     }
 
     public function canEdit($member = null): bool
     {
         return Permission::check('CMS_ACCESS_GoogleConfig', 'any', $member);
+    }
+
+    /**
+     * There is only ever one of these, and LeftAndMain offers a Delete action for any
+     * record that says it can be deleted.
+     */
+    public function canDelete($member = null): bool
+    {
+        return false;
     }
 
     public function providePermissions()
